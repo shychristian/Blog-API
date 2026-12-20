@@ -17,7 +17,8 @@ const articleSchema = new mongoose.Schema({
     },
     tags: {
         type: [String],
-    }
+    },
+    userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true }
 }, {
     timestamps: true
 });

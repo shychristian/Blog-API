@@ -14,7 +14,7 @@ const postArticle = async (req, res, next) => {
     }
     try {
         const {title, content, author} = value;
-        const newArticle = new ArticleModel({ title, content, author: author || 'Guest' });
+        const newArticle = new ArticleModel({ title, content, author: author || 'Guest', userId: req.user._id });
         await newArticle.save();
         res.status(200).json({
             message: 'Article Created Successfully',
@@ -99,23 +99,26 @@ const updateArticleById = async (req, res, next) => {
     if (error) {
         return res.status(400).json('Please Provide Article Title and Content');
     }
-    try {
-        const updatedArticle = await ArticleModel.findByIdAndUpdate(
-            req.params.id,
-            { ...value },
-            {
-             new: true ,
-             newValidate: true 
-            }
-        );
-        if (!updatedArticle) {
+        try {
+        const article = await ArticleModel.findById(req.params.id);
+        if (!article) {
             return res.status(404).json({
                 message: 'Article Not Found'
             });
         }
+
+        if (article.userId.toString() !== req.user._id.toString()) {
+            return res.status(403).json({
+                message: 'You can only edit your own articles'
+            });
+        }
+
+        Object.assign(article, value);
+        await article.save();
+
         res.status(200).json({
             message: 'Article Updated Successfully',
-            data: updatedArticle
+            data: article
         });
     } catch (error) {
         console.log(error);
@@ -125,20 +128,31 @@ const updateArticleById = async (req, res, next) => {
 
 const deleteArticleById = async (req, res, next) => {
     try {
-        const deletedArticle = await ArticleModel.findByIdAndDelete(req.params.id);
-        if (!deletedArticle) {
+        const article = await ArticleModel.findById(req.params.id);
+        if (!article) {
             return res.status(404).json({
                 message: 'Article Not Found'
             });
         }
+
+        if (article.userId.toString() !== req.user._id.toString()) {
+            return res.status(403).json({
+                message: 'You can only delete your own articles'
+            });
+        }
+
+        await article.deleteOne();
+
         res.status(200).json({
             message: 'Article Deleted Successfully',
-            data: deletedArticle
+            data: article
         });
     } catch (error) {
+        console.log(error);
         next(error);
     }
 }
+
 module.exports = {
     postArticle,
     getAllArticle,

@@ -6,8 +6,11 @@ const RequestLogger = require('./middlewares/logger.js');
 const errorhandler = require('./middlewares/errorHandler.js');
 
 const articleRoutes = require('./routes/article.routes.js');
+const authRoutes = require('./routes/auth.routes');
+
 
 const app = express();
+
 const PORT = process.env.PORT || 3000;
 
 dotenv.config();
@@ -19,7 +22,8 @@ app.use(cors('*'));
 app.use(RequestLogger);
 app.use(errorhandler);
 app.use('/api', articleRoutes);
-
+app.use('/auth', authRoutes);
+app.use(articleRoutes);
 
 app.listen(PORT, () => {
   console.log(`Server is running on port ${PORT}`);
